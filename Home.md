@@ -3,6 +3,19 @@ _Supporting documentation for all the walkthrough steps and any additional learn
 
 # Documentation: Walkthrough Steps
 
+- [UI5 Training Wiki](#ui5-training-wiki)
+- [Documentation: Walkthrough Steps](#documentation-walkthrough-steps)
+  - [Step 1: Hello World](#step-1-hello-world)
+  - [Step 2: Bootstrap](#step-2-bootstrap)
+  - [Step 3: Controls](#step-3-controls)
+  - [Step 4: XML Views](#step-4-xml-views)
+  - [Step 5: Controllers](#step-5-controllers)
+  - [Step 6: Modules](#step-6-modules)
+  - [Step 7: JSON Model](#step-7-json-model)
+  - [Step 8: Translatable Texts](#step-8-translatable-texts)
+  - [Step 9: Component Configuration](#step-9-component-configuration)
+    - [Questions:](#questions)
+
 ## Step 1: Hello World
 
 Created a simple one page html file inside the webapp folder as an initial structure setup (webapp/...) and root file specification:
@@ -261,3 +274,143 @@ Next the input is added (sap.m.Input) to the view:
       width="60%"/>
 </mvc:View>
 ```
+## Step 8: Translatable Texts
+
+In this step the text values used are moved to a separate resource file. This not only means that all the values are in one place but so that they can also be translated to other languages if needed. This process is called internalization.
+
+A new folder is added webapp/i18n... within that a new file i18n/i18n.properties.
+
+```properties
+showHelloButtonText=Say Hello
+helloMsg=Hello {0}
+```
+
+The properties file for texts contains name-value pairs for each element. You can add any number of parameters to the texts by adding numbers in curly brackets to them. These numbers correspond to the sequence in which the parameters are accessed (starting with 0).
+
+controller/App.controller.js
+
+```js
+sap.ui.define([
+   "sap/ui/core/mvc/Controller",
+   "sap/m/MessageToast",
+   "sap/ui/model/json/JSONModel",
+   "sap/ui/model/resource/ResourceModel" // this is the new reference
+   // below resource model is added to the parameter list
+], function (Controller, MessageToast, JSONModel, ResourceModel) {
+   "use strict";
+   return Controller.extend("sap.ui.demo.walkthrough.controller.App", {
+     onInit : function () {
+         // set data model on view
+         var oData = {
+            recipient : {
+               name : "World"
+            }
+         };
+         var oModel = new JSONModel(oData);
+         this.getView().setModel(oModel);
+         // set i18n model on view
+         var i18nModel = new ResourceModel({
+            bundleName: "sap.ui.demo.walkthrough.i18n.i18n"
+         });
+         this.getView().setModel(i18nModel, "i18n");
+      },
+      onShowHello : function () {
+         // read msg from i18n model
+         var oBundle = this.getView().getModel("i18n").getResourceBundle();
+         var sRecipient = this.getView().getModel().getProperty("/recipient/name");
+         var sMsg = oBundle.getText("helloMsg", [sRecipient]);
+         // show message
+         MessageToast.show(sMsg);
+      }
+   });
+});
+```
+In the onInit function we instantiate the ResourceModel that points to the new message bundle file where our texts are now located (i18n.properties file).
+
+webapp/view/App.view.xml
+
+```xml
+<mvc:View
+   controllerName="sap.ui.demo.walkthrough.controller.App"
+   xmlns="sap.m"
+   xmlns:mvc="sap.ui.core.mvc">
+   <!-- Below illustrates using the i18n resourece file for text -->
+   <Button
+      text="{i18n>showHelloButtonText}"
+      press=".onShowHello"/>
+   <Input
+      value="{/recipient/name}"
+      description="Hello {/recipient/name}"
+      valueLiveUpdate="true"
+      width="60%"/>
+</mvc:View>
+```
+In the XML view, we use data binding to connect the button text to the showHelloButtonText property in the i18n model. A resource bundle is a flat structure, therefore the preceding slash (/) can be omitted for the path.
+
+## Step 9: Component Configuration
+
+After all three parts of the MVC has been introduced another important structural aspect of SAPUI5 is set.
+
+This step encapsulated all the UI assets in a component that is independent from the index.html file. Components are independent and reusable parts used in SAPUI5 applications. Whenever we access resources, we will now do this relatively to the component (instead of relatively to the index.html). This architectural change allows our app to be used in more flexible environments than our static index.html page, such as in a surrounding container like the SAP Fiori launchpad.
+
+The component file is added in webapp/Component.js
+
+```js
+sap.ui.define([
+   "sap/ui/core/UIComponent"
+], function (UIComponent) {
+   "use strict";
+   return UIComponent.extend("", {
+
+      init : function () {
+         // call the init function of the parent
+         UIComponent.prototype.init.apply(this, arguments);
+      }
+   });
+});
+```
+webapp/component.js Step 2
+
+```js
+sap.ui.define([
+   "sap/ui/core/UIComponent",
+   "sap/ui/model/json/JSONModel",
+   "sap/ui/model/resource/ResourceModel"
+], function (UIComponent, JSONModel, ResourceModel) {
+   "use strict";
+   return UIComponent.extend("sap.ui.demo.walkthrough.Component", {
+      metadata : {
+         "rootView": {
+            "viewName": "sap.ui.demo.walkthrough.view.App",
+            "type": "XML",
+            "async": true,
+            "id": "app"
+         }
+      },
+      init : function () {
+         // call the init function of the parent
+         UIComponent.prototype.init.apply(this, arguments);
+         // set data model
+         var oData = {
+            recipient : {
+               name : "World"
+            }
+         };
+         var oModel = new JSONModel(oData);
+         this.setModel(oModel);
+
+         // set i18n model
+         var i18nModel = new ResourceModel({
+            bundleName: "sap.ui.demo.walkthrough.i18n.i18n"
+         });
+         this.setModel(i18nModel, "i18n");
+      }
+   });
+});
+```
+
+### Questions:
+
+1. I don't understand the below, its the description provided for the Component file.
+
+> We create an initial Component.js file in the webapp folder that will hold our application ?> setup. The init function of the component is automatically invoked by SAPUI5 when the component is instantiated. Our component inherits from the base class sap.ui.core.UIComponent and it is obligatory to make the super call to the init function of the base class in the overridden init method.

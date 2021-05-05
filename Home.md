@@ -4,9 +4,7 @@ _Supporting documentation for all the walkthrough steps and any additional learn
 ## Table of Contents:
 [1. Steps 1 to 7](https://github.com/paoloe/ui5_training/wiki/Steps-1-to-7)
 
-# Walkthrough Steps
-
-# Supporting Documentation: Steps 1 - 7
+# Documentation: Walkthrough Steps
 
 ## Step 1: Hello World
 

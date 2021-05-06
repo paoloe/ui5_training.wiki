@@ -15,6 +15,12 @@ _Supporting documentation for all the walkthrough steps and any additional learn
   - [Step 8: Translatable Texts](#step-8-translatable-texts)
   - [Step 9: Component Configuration](#step-9-component-configuration)
     - [Questions:](#questions)
+  - [Step 10: Descriptor for Applications](#step-10-descriptor-for-applications)
+  - [Step 11: Pages and Panels](#step-11-pages-and-panels)
+  - [Step 12: Shell Control as Container](#step-12-shell-control-as-container)
+  - [Step 13: Margins and Paddings](#step-13-margins-and-paddings)
+  - [Step 14: Custom CSS and Theme Colors](#step-14-custom-css-and-theme-colors)
+  - [Step 15: Nested Views](#step-15-nested-views)
 
 ## Step 1: Hello World
 
@@ -414,3 +420,304 @@ sap.ui.define([
 1. I don't understand the below, its the description provided for the Component file.
 
 > We create an initial Component.js file in the webapp folder that will hold our application ?> setup. The init function of the component is automatically invoked by SAPUI5 when the component is instantiated. Our component inherits from the base class sap.ui.core.UIComponent and it is obligatory to make the super call to the init function of the base class in the overridden init method.
+
+## Step 10: Descriptor for Applications
+
+This step separates application-specific configuration settings from the application coding as a result will make the app more flexible; this is because all SAP Fiori applications are realized as components and come with a descriptor file in order to be hosted in the SAP Fiori launchpad.
+
+A new JSON file is added to the root webapp/manifest.json 
+
+```json
+{
+  "_version": "1.12.0",
+  "sap.app": {
+	"id": "sap.ui.demo.walkthrough",
+	"type": "application",
+	"i18n": "i18n/i18n.properties",
+	"title": "{{appTitle}}",
+	"description": "{{appDescription}}",
+	"applicationVersion": {
+	  "version": "1.0.0"
+	}
+  },
+  "sap.ui": {
+	"technology": "UI5",
+	"deviceTypes": {
+		"desktop": true,
+		"tablet": true,
+		"phone": true
+	}
+  },
+  "sap.ui5": {
+	"rootView": {
+		"viewName": "sap.ui.demo.walkthrough.view.App",
+		"type": "XML",
+		"async": true,
+		"id": "app"
+	},
+	"dependencies": {
+	  "minUI5Version": "1.60",
+	  "libs": {
+		"sap.m": {}
+	  }
+	},
+	"models": {
+	  "i18n": {
+		"type": "sap.ui.model.resource.ResourceModel",
+		"settings": {
+		  "bundleName": "sap.ui.demo.walkthrough.i18n.i18n",
+		  "supportedLocales": [""],
+		  "fallbackLocale": ""
+		}
+	  }
+	}
+  }
+}
+```
+
+The manifest file above contains all the global application settings and parameters. The manifest files is called the descriptor for applications, components and libraries and is also referred to as "descriptor" or "app descriptor" when used for applications. It is stored in the webapp fodler and read by SAPUI5 to instantiate the component. Above's example are three important sections defined by namespace, below is more detail on what they mean:
+
+- sap.app
+  - The sap.app namespace contains the following application-specific attributes: 
+    - id (mandatory): The namespace of our application component
+      - The ID must not exceed 70 characters. It must be unique and must correspond to the component ID/namespace.
+    - type: Defines what we want to configure, here: an application
+    - i18n: Defines the path to the resource bundle file
+    - title: Title of the application in handlebars syntax referenced from the app's resource bundle
+    - description: Short description text what the application does in handlebars syntax referenced from the app's resource bundle
+    - applicationVersion: The version of the application to be able to easily update the application later on
+
+- sap.ui
+  - The sap.ui namespace contributes the following UI-specific attributes:
+  - technology: This value specifies the UI technology; in our case we use SAPUI5
+  - deviceTypes: Tells what devices are supported by the app: desktop, tablet, phone (all true by default)
+
+- sap.ui5
+  - The sap.ui5 namespace adds SAPUI5-specific configuration parameters that are automatically processed by SAPUI5. The most important parameters are:
+    - rootView: If you specify this parameter, the component will automatically instantiate the view and use it as the root for this component
+    - dependencies: Here we declare the UI libraries used in the application
+    - models: In this section of the descriptor we can define models that will be automatically instantiated by SAPUI5 when the app starts. Here we can now define the local resource bundle. We define the name of the model "i18n" as key and specify the bundle file by namespace. As in the previous steps, the file with our translated texts is stored in the i18n folder and named i18n.properties. We simply prefix the path to the file with the namespace of our app. The manual instantiation in the app component's init method will be removed later in this step. The supportedLocales and fallbackLocale properties are set to empty strings, as in this tutorial our demo app uses only one i18n.properties file for simplicity, and we'd like to prevent the browser from trying to load additional i18n_*.properties files based on your browser settings and your locale.
+
+webapp\index.html
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<title>SAPUI5 Walkthrough</title>
+	<script
+		id="sap-ui-bootstrap"
+		src="https://openui5.hana.ondemand.com/resources/sap-ui-core.js"
+		data-sap-ui-theme="sap_belize"
+		data-sap-ui-resourceroots='{
+			"sap.ui.demo.walkthrough": "./"
+		}'
+		data-sap-ui-oninit="module:sap/ui/core/ComponentSupport"
+		data-sap-ui-compatVersion="edge"
+		data-sap-ui-async="true">
+	</script>
+</head>
+<body class="sapUiBody" id="content">
+	<div data-sap-ui-component data-name="sap.ui.demo.walkthrough" data-id="container" data-settings='{"id" : "walkthrough"}'></div>
+</body>
+</html>
+```
+
+Above declares the component in the body of the index.html file. In the bootstrapping script of the index file ComponentSupport module is enabled. The component is then declared in the body via a div. This will instantiate the component when the onInit event is executed.
+
+webapp/i18n/i18n.properties
+
+```properties
+# App Descriptor
+appTitle=Hello World
+appDescription=A simple walkthrough app that explains the most important concepts of SAPUI5
+
+# Hello Panel
+showHelloButtonText=Say Hello
+helloMsg=Hello {0}
+```
+
+Above is the resource bundle file where text for the app is added and comments is used to seperate the bundle texts (App Descriptor and Hello Panel).
+
+```js
+sap.ui.define([
+   "sap/ui/core/UIComponent",
+   "sap/ui/model/json/JSONModel"
+], function (UIComponent, JSONModel) {
+   "use strict";
+   return UIComponent.extend("sap.ui.demo.walkthrough.Component", {
+      metadata : {
+            manifest: "json"
+      },
+      init : function () {
+         // call the init function of the parent
+         UIComponent.prototype.init.apply(this, arguments);
+         // set data model
+         var oData = {
+            recipient : {
+               name : "World"
+            }
+         };
+         var oModel = new JSONModel(oData);
+         this.setModel(oModel);
+      }
+   });
+});
+```
+
+Finally above's metadata section the rootview property is replaced with the property key manifest and the value josn. This defines a reference to the descriptor that will be loaded and parsed automatically when the component is instantiated.
+
+## Step 11: Pages and Panels
+
+This step improves the look of the app by adding structure to it using the sap.m library.
+
+```xml
+<mvc:View
+   controllerName="sap.ui.demo.walkthrough.controller.App"
+   xmlns="sap.m"
+   xmlns:mvc="sap.ui.core.mvc"
+  displayBlock="true">
+   <App>
+      <pages>
+         <Page title="{i18n>homePageTitle}">
+            <content>
+               <Panel
+                  headerText="{i18n>helloPanelTitle}">
+                  <content>
+
+                     <Button
+                        text="{i18n>showHelloButtonText}"
+                        press=".onShowHello"/>
+                     <Input
+                        value="{/recipient/name}"
+                        description="Hello {/recipient/name}"
+                        valueLiveUpdate="true"
+                        width="60%"/>
+                  </content>
+               </Panel>
+            </content>
+         </Page>
+      </pages>
+   </App>
+</mvc:View>
+```
+
+We put both the input field and the button inside a containing control called sap.m.Page. The page provides an aggregation to 0..N other controls called content. It also displays the title attribute in a header section on top of the content. The page itself is placed into the pages aggregation of another control called sap.m.App which does the following important things for us:
+
+- It writes a bunch of properties into the header of the index.html that are necessary for proper display on mobile devices.
+- It offers functionality to navigate between pages with animations.
+
+```properties
+# App Descriptor
+appTitle=Hello World
+appDescription=A simple walkthrough app that explains the most important concepts of SAPUI5
+
+# Hello Panel
+showHelloButtonText=Say Hello
+helloMsg=Hello {0}
+homePageTitle=Walkthrough
+helloPanelTitle=Hello World
+```
+
+The above are the key/value pairts referred to in the xml code above.
+
+## Step 12: Shell Control as Container
+
+## Step 13: Margins and Paddings
+
+## Step 14: Custom CSS and Theme Colors 
+
+## Step 15: Nested Views
+
+Panel content is getting complex, in this step the panel content is moved to a separate view. By doing this the application structure is easier to understand and individual parts of the app can be used.
+
+Currently below is what the webapp/view/app.view.xml file looks like:
+
+```xml
+<mvc:View xmlns="sap.m" 
+          xmlns:mvc="sap.ui.core.mvc" 
+          controllerName="sap.ui.demo.walkthrough.controller.App" 
+          displayBlock="true">
+  <Shell> 
+    <App class="myAppDemoWT">
+      <pages>
+        <Page title="{i18n&gt;homePageTitle}">
+          <content>
+            <Panel 
+                  headerText="{i18n&gt;helloPanelTitle}"
+                  class="sapUiResponsiveMargin"
+                  width="auto">
+              <content>
+                <!-- task 3 xml file -->
+                <!-- <Text text="Hello from the XML file!"/> -->
+                <!-- task 4 -->
+                <Button text="{i18n&gt;showHelloButtonText}" 
+                        press=".onShowHello"
+                        class="myCustomButton"/>
+                <Input  value="{/recipient/name}" 
+                        valueLiveUpdate="true" 
+                        width="60%"/>
+                <FormattedText
+                        htmlText="Hello {/recipient/name}"
+                        class="sapUiSmallMargin sapThemeHighlight-asColor myCustomText"/>
+              </content>
+            </Panel>
+          </content>
+        </Page>
+      </pages>
+    </App>
+  </Shell>
+</mvc:View>
+```
+
+Below is the panel content refactored:
+
+```xml
+<mvc:View xmlns="sap.m" 
+          xmlns:mvc="sap.ui.core.mvc" 
+          controllerName="sap.ui.demo.walkthrough.controller.App" 
+          displayBlock="true">
+  <Shell> 
+    <App class="myAppDemoWT">
+      <pages>
+        <Page title="{i18n&gt;homePageTitle}">
+          <content>
+            <mvc:XMLView viewName="sap.ui.demo.walkthrough.view.HelloPanel"/>
+          </content>
+        </Page>
+      </pages>
+    </App>
+  </Shell>
+</mvc:View>
+```
+
+The above now points to a new XML file that holds the content that was originally there:
+
+webapp/view/hellopanel.view.xml
+
+```xml
+<mvc:View
+   controllerName="sap.ui.demo.walkthrough.controller.HelloPanel"
+   xmlns="sap.m"
+   xmlns:mvc="sap.ui.core.mvc">
+   <Panel
+      headerText="{i18n>helloPanelTitle}"
+      class="sapUiResponsiveMargin"
+      width="auto" >
+      <content>
+         <Button
+            text="{i18n>showHelloButtonText}"
+            press=".onShowHello"
+            class="myCustomButton"/>
+         <Input
+            value="{/recipient/name}"
+            valueLiveUpdate="true"
+            width="60%"/>
+         <FormattedText
+            htmlText="Hello {/recipient/name}"
+            class="sapUiSmallMargin sapThemeHighlight-asColor myCustomText"/>
+      </content>
+   </Panel>
+</mvc:View>
+```
